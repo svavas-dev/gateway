@@ -5,33 +5,22 @@ const cors = require("cors");
 
 const app = express();
 
-/* ================= CORS CONFIG ================= */
+/* ================= CORS ================= */
 
 const allowedOrigins = [
-  "http://localhost:5173",              // local frontend
-  "https://task-management-frontend-2pz.pages.dev",    // <-- replace with your Cloudflare domain
+  "http://localhost:5173",
+  "https://task-management-frontend-2pz.pages.dev",
 ];
 
 app.use(
   cors({
-    origin: function (origin, callback) {
-      if (!origin) return callback(null, true); // allow non-browser requests (Postman)
-
-      if (allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
-      }
-    },
+    origin: allowedOrigins,
     credentials: true,
   })
 );
 
-app.use(express.json());
-
 /* ================= IAM ================= */
 
-// /auth → /api/auth
 app.use(
   "/auth",
   createProxyMiddleware({
@@ -43,7 +32,6 @@ app.use(
   })
 );
 
-// /iam → other IAM routes
 app.use(
   "/iam",
   createProxyMiddleware({
@@ -82,7 +70,7 @@ app.use(
 );
 
 app.get("/", (req, res) => {
-  res.send("🚀 API Gateway is running...");
+  res.send("Gateway running...");
 });
 
 const PORT = process.env.PORT || 8080;
