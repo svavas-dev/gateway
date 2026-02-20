@@ -5,6 +5,10 @@ const cors = require("cors");
 
 const app = express();
 
+/* ================= TRUST PROXY ================= */
+// Because Railway sits behind a reverse proxy
+app.set("trust proxy", 1);
+
 /* ================= CORS ================= */
 
 const allowedOrigins = [
@@ -14,12 +18,19 @@ const allowedOrigins = [
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: function (origin, callback) {
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     credentials: true,
   })
 );
 
-/* ================= IAM ================= */
+/* ================= IAM AUTH ================= */
 
 app.use(
   "/auth",
@@ -32,13 +43,15 @@ app.use(
   })
 );
 
+/* ================= IAM OTHER ROUTES ================= */
+
 app.use(
   "/iam",
   createProxyMiddleware({
-    target: process.env.IAM_BASE_URL,
+    target: `${process.env.IAM_BASE_URL}/api`,
     changeOrigin: true,
     pathRewrite: {
-      "^/iam": "/api",
+      "^/iam": "",
     },
   })
 );
@@ -48,30 +61,34 @@ app.use(
 app.use(
   "/pis",
   createProxyMiddleware({
-    target: process.env.PIS_BASE_URL,
+    target: `${process.env.PIS_BASE_URL}/api`,
     changeOrigin: true,
     pathRewrite: {
-      "^/pis": "/api",
+      "^/pis": "",
     },
   })
 );
 
-/* ================= TMS ================= */
+/* ================= TASK MANAGER ================= */
 
 app.use(
   "/tasks",
   createProxyMiddleware({
-    target: process.env.TASK_BASE_URL,
+    target: `${process.env.TASK_BASE_URL}/api/tasks`,
     changeOrigin: true,
     pathRewrite: {
-      "^/tasks": "/api/tasks",
+      "^/tasks": "",
     },
   })
 );
 
+/* ================= HEALTH ================= */
+
 app.get("/", (req, res) => {
-  res.send("Gateway running...");
+  res.send("🚀 API Gateway is running...");
 });
+
+/* ================= START ================= */
 
 const PORT = process.env.PORT || 8080;
 
