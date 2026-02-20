@@ -24,10 +24,10 @@ app.use(
 app.use(
   "/auth",
   createProxyMiddleware({
-    target: process.env.IAM_BASE_URL,
+    target: `${process.env.IAM_BASE_URL}/api/auth`,
     changeOrigin: true,
     pathRewrite: {
-      "^/auth": "/api/auth",
+      "^/auth": "",
     },
   })
 );
