@@ -13,7 +13,7 @@ app.set("trust proxy", 1);
 
 const allowedOrigins = [
   "http://localhost:5173",
-  "https://task-management-frontend-2pz.pages.dev",
+  "https://sthitih.com",
 ];
 
 app.use(
