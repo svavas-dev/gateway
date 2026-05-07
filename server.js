@@ -81,7 +81,18 @@ app.use(
     },
   })
 );
+/* ================= ANALYTICS ================= */
 
+app.use(
+  "/analytics",
+  createProxyMiddleware({
+    target: `${process.env.TASK_BASE_URL}/api/analytics`,
+    changeOrigin: true,
+    pathRewrite: {
+      "^/analytics": "",
+    },
+  })
+);
 /* ================= HEALTH ================= */
 
 app.get("/", (req, res) => {
