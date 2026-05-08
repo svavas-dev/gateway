@@ -81,6 +81,20 @@ app.use(
     },
   })
 );
+
+/* ================= Form Builder ================= */
+
+app.use(
+  "/forms",
+  createProxyMiddleware({
+    target: `${process.env.FORM_BUILDER_BASE_URL}/api/forms`,
+    changeOrigin: true,
+    pathRewrite: {
+      "^/forms": "",
+    },
+  })
+);
+
 /* ================= ANALYTICS ================= */
 
 app.use(
