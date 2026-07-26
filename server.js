@@ -1,15 +1,31 @@
 require("dotenv").config();
+
 const express = require("express");
-const { createProxyMiddleware } = require("http-proxy-middleware");
 const cors = require("cors");
+const {
+  createProxyMiddleware,
+  fixRequestBody,
+} = require("http-proxy-middleware");
+
+const AuthController = require("./controller/auth.controller");
 
 const app = express();
 
-/* ================= TRUST PROXY ================= */
-// Because Railway sits behind a reverse proxy
+/* ===========================================================
+   TRUST PROXY
+=========================================================== */
+
 app.set("trust proxy", 1);
 
-/* ================= CORS ================= */
+/* ===========================================================
+   MIDDLEWARE
+=========================================================== */
+
+app.use(express.json());
+
+/* ===========================================================
+   CORS
+=========================================================== */
 
 const allowedOrigins = [
   "http://localhost:5173",
@@ -18,32 +34,70 @@ const allowedOrigins = [
 
 app.use(
   cors({
-    origin: function (origin, callback) {
+    origin(origin, callback) {
       if (!origin) return callback(null, true);
+
       if (allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error("Not allowed by CORS"));
+        return callback(null, true);
       }
+
+      callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
   })
 );
 
-/* ================= IAM AUTH ================= */
+/* ===========================================================
+   AUTH ORCHESTRATION
+=========================================================== */
+
+app.post("/auth/signup", AuthController.signup);
+app.post("/auth/verify-otp", AuthController.verifyOTP);
+
+/* ===========================================================
+   IAM AUTH PROXY
+=========================================================== */
 
 app.use(
   "/auth",
   createProxyMiddleware({
-    target: `${process.env.IAM_BASE_URL}/api/auth`,
+    target: process.env.IAM_BASE_URL,
     changeOrigin: true,
-    pathRewrite: {
-      "^/auth": "",
+
+    pathRewrite: (path) => `/api/auth${path}`,
+
+    on: {
+      proxyReq: (proxyReq, req) => {
+        console.log(
+          "➡️ AUTH PROXY:",
+          req.method,
+          req.originalUrl,
+          "=>",
+          proxyReq.path
+        );
+
+        fixRequestBody(proxyReq, req);
+      },
+
+      proxyRes: (proxyRes, req) => {
+        console.log(
+          "⬅️ AUTH RESPONSE:",
+          proxyRes.statusCode,
+          req.originalUrl
+        );
+      },
+
+      error(err) {
+        console.error("AUTH PROXY ERROR");
+        console.error(err);
+      },
     },
   })
 );
 
-/* ================= IAM OTHER ROUTES ================= */
+/* ===========================================================
+   IAM DIRECT APIs
+=========================================================== */
 
 app.use(
   "/iam",
@@ -53,10 +107,51 @@ app.use(
     pathRewrite: {
       "^/iam": "",
     },
+    on: {
+      proxyReq: fixRequestBody,
+    },
   })
 );
 
-/* ================= PIS ================= */
+/* ===========================================================
+   PROGRAM MANAGER
+=========================================================== */
+
+app.use(
+  "/program",
+  createProxyMiddleware({
+    target: `${process.env.PROGRAM_MANAGER_BASE_URL}/api`,
+    changeOrigin: true,
+    pathRewrite: {
+      "^/program": "",
+    },
+    on: {
+      proxyReq: fixRequestBody,
+    },
+  })
+);
+
+/* ===========================================================
+   BILLING
+=========================================================== */
+
+app.use(
+  "/billing",
+  createProxyMiddleware({
+    target: `${process.env.BILLING_BASE_URL}/api`,
+    changeOrigin: true,
+    pathRewrite: {
+      "^/billing": "",
+    },
+    on: {
+      proxyReq: fixRequestBody,
+    },
+  })
+);
+
+/* ===========================================================
+   PROJECT INITIATION SERVICE
+=========================================================== */
 
 app.use(
   "/pis",
@@ -66,10 +161,15 @@ app.use(
     pathRewrite: {
       "^/pis": "",
     },
+    on: {
+      proxyReq: fixRequestBody,
+    },
   })
 );
 
-/* ================= TASK MANAGER ================= */
+/* ===========================================================
+   TASK MANAGER
+=========================================================== */
 
 app.use(
   "/tasks",
@@ -79,10 +179,15 @@ app.use(
     pathRewrite: {
       "^/tasks": "",
     },
+    on: {
+      proxyReq: fixRequestBody,
+    },
   })
 );
 
-/* ================= Form Builder ================= */
+/* ===========================================================
+   FORM BUILDER
+=========================================================== */
 
 app.use(
   "/forms",
@@ -92,10 +197,15 @@ app.use(
     pathRewrite: {
       "^/forms": "",
     },
+    on: {
+      proxyReq: fixRequestBody,
+    },
   })
 );
 
-/* ================= ANALYTICS ================= */
+/* ===========================================================
+   ANALYTICS
+=========================================================== */
 
 app.use(
   "/analytics",
@@ -105,18 +215,29 @@ app.use(
     pathRewrite: {
       "^/analytics": "",
     },
+    on: {
+      proxyReq: fixRequestBody,
+    },
   })
 );
-/* ================= HEALTH ================= */
+
+/* ===========================================================
+   HEALTH CHECK
+=========================================================== */
 
 app.get("/", (req, res) => {
-  res.send("🚀 API Gateway is running...");
+  res.json({
+    success: true,
+    message: "🚀 API Gateway is running",
+  });
 });
 
-/* ================= START ================= */
+/* ===========================================================
+   START SERVER
+=========================================================== */
 
 const PORT = process.env.PORT || 8080;
 
 app.listen(PORT, () => {
-  console.log(`🚀 Gateway running on port ${PORT}`);
+  console.log(`🚀 API Gateway running on port ${PORT}`);
 });
