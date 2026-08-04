@@ -64,7 +64,7 @@ app.post(
 
 app.post(
   "/auth/accept-invite",
-  authMiddleware,
+
   AuthController.acceptInvite
 );
 
