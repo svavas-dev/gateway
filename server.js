@@ -8,6 +8,7 @@ const {
 } = require("http-proxy-middleware");
 
 const AuthController = require("./controller/auth.controller");
+const authMiddleware = require("./middleware/auth.middleware");
 
 const app = express();
 
@@ -51,8 +52,21 @@ app.use(
    AUTH ORCHESTRATION
 =========================================================== */
 
-app.post("/auth/signup", AuthController.signup);
-app.post("/auth/verify-otp", AuthController.verifyOTP);
+app.post(
+  "/auth/signup",
+  AuthController.signup
+);
+
+app.post(
+  "/auth/verify-otp",
+  AuthController.verifyOTP
+);
+
+app.post(
+  "/auth/accept-invite",
+  authMiddleware,
+  AuthController.acceptInvite
+);
 
 /* ===========================================================
    IAM AUTH PROXY
@@ -134,6 +148,7 @@ app.use(
 /* ===========================================================
    BILLING
 =========================================================== */
+
 console.log("================================");
 console.log("BILLING_BASE_URL:", process.env.BILLING_BASE_URL);
 console.log(
@@ -141,6 +156,7 @@ console.log(
   `${process.env.BILLING_BASE_URL}/api`
 );
 console.log("================================");
+
 app.use(
   "/billing",
   createProxyMiddleware({
