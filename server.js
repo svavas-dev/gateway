@@ -8,7 +8,7 @@ const {
 } = require("http-proxy-middleware");
 
 const AuthController = require("./controller/auth.controller");
-const authMiddleware = require("./middleware/auth.middleware");
+
 
 const app = express();
 
