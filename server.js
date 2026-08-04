@@ -134,7 +134,13 @@ app.use(
 /* ===========================================================
    BILLING
 =========================================================== */
-
+console.log("================================");
+console.log("BILLING_BASE_URL:", process.env.BILLING_BASE_URL);
+console.log(
+  "Billing Target:",
+  `${process.env.BILLING_BASE_URL}/api`
+);
+console.log("================================");
 app.use(
   "/billing",
   createProxyMiddleware({
