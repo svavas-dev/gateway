@@ -29,6 +29,7 @@ app.use(express.json());
 =========================================================== */
 
 const allowedOrigins = [
+  "http://localhost:5174",
   "http://localhost:5173",
   "https://sthitih.com",
 ];
@@ -82,6 +83,10 @@ app.use(
 
     on: {
       proxyReq: (proxyReq, req) => {
+        // Browser CORS is handled by the Gateway.
+        // Do not forward the browser Origin to IAM.
+        proxyReq.removeHeader("origin");
+
         console.log(
           "➡️ AUTH PROXY:",
           req.method,
@@ -101,7 +106,7 @@ app.use(
         );
       },
 
-      error(err) {
+      error: (err) => {
         console.error("AUTH PROXY ERROR");
         console.error(err);
       },
@@ -138,6 +143,24 @@ app.use(
     changeOrigin: true,
     pathRewrite: {
       "^/program": "",
+    },
+    on: {
+      proxyReq: fixRequestBody,
+    },
+  })
+);
+
+/* ===========================================================
+   EVENT MANAGER
+=========================================================== */
+
+app.use(
+  "/events-api",
+  createProxyMiddleware({
+    target: `${process.env.EVENT_MANAGER_BASE_URL}/api`,
+    changeOrigin: true,
+    pathRewrite: {
+      "^/events-api": "",
     },
     on: {
       proxyReq: fixRequestBody,

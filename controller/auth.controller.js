@@ -2,6 +2,7 @@ const axios = require("axios");
 
 const IAM_BASE_URL = process.env.IAM_BASE_URL;
 const PROGRAM_MANAGER_BASE_URL = process.env.PROGRAM_MANAGER_BASE_URL;
+const EVENT_MANAGER_BASE_URL = process.env.EVENT_MANAGER_BASE_URL;
 
 class AuthController {
 
@@ -70,8 +71,33 @@ class AuthController {
 
         memberships = pmResponse.data.memberships || [];
 
-        console.log("✅ Memberships:");
+        console.log("✅ PM Memberships:");
         console.log(memberships);
+
+        console.log("\n➡️ STEP 3b : Accepting event invitation (if applicable) and fetching event memberships...");
+
+        await axios.post(
+          `${EVENT_MANAGER_BASE_URL}/api/events/internal/invitations/accept`,
+          {
+            token: req.body.invitationToken,
+            iamUserId: user.id
+          }
+        ).catch(() => { /* ignore if token isn't an event token */ });
+
+        const emResponse = await axios.get(
+          `${EVENT_MANAGER_BASE_URL}/api/events/my-memberships`,
+          {
+            headers: { Authorization: `Bearer ${token}` }
+          }
+        ).catch(() => ({ data: { memberships: [] } }));
+
+        const eventMemberships = emResponse.data.memberships || [];
+        console.log("✅ EM Memberships:");
+        console.log(eventMemberships);
+
+        // Combine them if needed, or send as a single array. 
+        // For simplicity, we just concatenate them or send as separate fields.
+        memberships = [...memberships, ...eventMemberships];
 
       } else {
 
@@ -147,11 +173,26 @@ class AuthController {
         }
       );
 
-      const memberships =
+      let memberships =
         pmResponse.data.memberships || [];
 
-      console.log("Memberships:");
+      console.log("PM Memberships:");
       console.log(memberships);
+
+      console.log("➡️ Fetching event memberships...");
+
+      const emResponse = await axios.get(
+        `${EVENT_MANAGER_BASE_URL}/api/events/my-memberships`,
+        {
+          headers: { Authorization: `Bearer ${token}` }
+        }
+      ).catch(() => ({ data: { memberships: [] } }));
+
+      const eventMemberships = emResponse.data.memberships || [];
+      console.log("EM Memberships:");
+      console.log(eventMemberships);
+
+      memberships = [...memberships, ...eventMemberships];
 
       console.log("========================================");
       console.log("VERIFY OTP COMPLETE");
@@ -251,11 +292,34 @@ class AuthController {
         }
       );
 
-      const memberships =
+      let memberships =
         pmResponse.data.memberships || [];
 
-      console.log("Updated memberships:");
+      console.log("Updated PM memberships:");
       console.log(memberships);
+
+      console.log("\n➡️ STEP 3 : Accepting event invitation (if applicable) and fetching event memberships...");
+
+      await axios.post(
+        `${EVENT_MANAGER_BASE_URL}/api/events/internal/invitations/accept`,
+        {
+          token: invitationToken,
+          iamUserId
+        }
+      ).catch(() => { /* ignore if token isn't an event token */ });
+
+      const emResponse = await axios.get(
+        `${EVENT_MANAGER_BASE_URL}/api/events/my-memberships`,
+        {
+          headers: { Authorization: authHeader }
+        }
+      ).catch(() => ({ data: { memberships: [] } }));
+
+      const eventMemberships = emResponse.data.memberships || [];
+      console.log("Updated EM memberships:");
+      console.log(eventMemberships);
+
+      memberships = [...memberships, ...eventMemberships];
 
       console.log("========================================");
       console.log("ACCEPT INVITE COMPLETE");
