@@ -135,99 +135,164 @@ class AuthController {
      VERIFY OTP
   ========================================================= */
 
-  static async verifyOTP(req, res) {
+static async verifyOTP(req, res) {
+
+  try {
+
+    console.log("\n========================================");
+    console.log("VERIFY OTP START");
+    console.log("========================================");
+
+    console.log(req.body);
+
+    /* =====================================================
+       STEP 1 : VERIFY OTP WITH IAM
+    ===================================================== */
+
+    const iamResponse = await axios.post(
+      `${IAM_BASE_URL}/api/auth/verify-otp`,
+      req.body
+    );
+
+    console.log("✅ IAM VERIFIED");
+
+    const { token, user } = iamResponse.data;
+
+
+    /* =====================================================
+       STEP 2 : FETCH PROGRAM MANAGER MEMBERSHIPS
+    ===================================================== */
+
+    console.log("➡️ Fetching Program Manager memberships...");
+
+    let memberships = [];
 
     try {
-
-      console.log("\n========================================");
-      console.log("VERIFY OTP START");
-      console.log("========================================");
-
-      console.log(req.body);
-
-      /* =====================================================
-         STEP 1 : VERIFY OTP
-      ===================================================== */
-
-      const iamResponse = await axios.post(
-        `${IAM_BASE_URL}/api/auth/verify-otp`,
-        req.body
-      );
-
-      console.log("✅ IAM VERIFIED");
-
-      const { token, user } = iamResponse.data;
-
-      /* =====================================================
-         STEP 2 : FETCH MEMBERSHIPS
-      ===================================================== */
-
-      console.log("➡️ Fetching memberships...");
 
       const pmResponse = await axios.get(
         `${PROGRAM_MANAGER_BASE_URL}/api/invitations/my-memberships`,
         {
           headers: {
             Authorization: `Bearer ${token}`
-          }
+          },
+          timeout: 5000
         }
       );
 
-      let memberships =
-        pmResponse.data.memberships || [];
+      memberships = pmResponse.data.memberships || [];
 
-      console.log("PM Memberships:");
+      console.log("✅ PM Memberships:");
       console.log(memberships);
 
-      console.log("➡️ Fetching event memberships...");
+    } catch (pmError) {
 
-      const emResponse = await axios.get(
-        `${EVENT_MANAGER_BASE_URL}/api/events/my-memberships`,
-        {
-          headers: { Authorization: `Bearer ${token}` }
-        }
-      ).catch(() => ({ data: { memberships: [] } }));
+      console.error(
+        "⚠️ Program Manager unavailable:",
+        pmError.response?.data || pmError.message
+      );
 
-      const eventMemberships = emResponse.data.memberships || [];
-      console.log("EM Memberships:");
-      console.log(eventMemberships);
+      // Don't block login
+      memberships = [];
 
-      memberships = [...memberships, ...eventMemberships];
+    }
 
-      console.log("========================================");
-      console.log("VERIFY OTP COMPLETE");
-      console.log("========================================");
 
-      return res.status(200).json({
+    /* =====================================================
+       STEP 3 : EVENT MANAGER
+       OPTIONAL
+    ===================================================== */
 
-        success: true,
+    const eventManagerEnabled =
+      process.env.ENABLE_EVENT_MANAGER === "true";
 
-        token,
+    if (eventManagerEnabled) {
 
-        user,
+      console.log("➡️ Event Manager enabled. Fetching memberships...");
 
-        memberships
+      try {
 
-      });
+        const emResponse = await axios.get(
+          `${EVENT_MANAGER_BASE_URL}/api/events/my-memberships`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`
+            },
+            timeout: 5000
+          }
+        );
 
-    } catch (error) {
+        const eventMemberships =
+          emResponse.data.memberships || [];
 
-      console.log("========================================");
-      console.log("VERIFY OTP FAILED");
-      console.log("========================================");
+        console.log("✅ EM Memberships:");
+        console.log(eventMemberships);
 
-      console.error(error.response?.data || error.message);
+        memberships = [
+          ...memberships,
+          ...eventMemberships
+        ];
 
-      return res.status(error.response?.status || 500).json(
-        error.response?.data || {
-          success: false,
-          message: "Login failed"
-        }
+      } catch (emError) {
+
+        console.error(
+          "⚠️ Event Manager unavailable:",
+          emError.response?.data || emError.message
+        );
+
+        // Ignore EM failure
+      }
+
+    } else {
+
+      console.log(
+        "⏭️ Event Manager disabled. Skipping EM membership lookup."
       );
 
     }
 
+
+    /* =====================================================
+       STEP 4 : LOGIN COMPLETE
+    ===================================================== */
+
+    console.log("========================================");
+    console.log("VERIFY OTP COMPLETE");
+    console.log("========================================");
+
+    return res.status(200).json({
+
+      success: true,
+
+      token,
+
+      user,
+
+      memberships
+
+    });
+
+  } catch (error) {
+
+    console.log("========================================");
+    console.log("VERIFY OTP FAILED");
+    console.log("========================================");
+
+    console.error(
+      error.response?.data || error.message
+    );
+
+    return res.status(
+      error.response?.status || 500
+    ).json(
+      error.response?.data || {
+        success: false,
+        message: "Login failed"
+      }
+    );
+
   }
+
+}
 
   /* =========================================================
      ACCEPT INVITATION (ALREADY LOGGED IN USER)
