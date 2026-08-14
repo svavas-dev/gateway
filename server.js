@@ -268,6 +268,24 @@ app.use(
 );
 
 /* ===========================================================
+   CHATROOM SERVICE
+=========================================================== */
+
+app.use(
+  "/chat",
+  createProxyMiddleware({
+    target: `${process.env.CHATROOM_BASE_URL || 'http://localhost:5001'}/api`,
+    changeOrigin: true,
+    pathRewrite: {
+      "^/chat": "",
+    },
+    on: {
+      proxyReq: fixRequestBody,
+    },
+  })
+);
+
+/* ===========================================================
    HEALTH CHECK
 =========================================================== */
 
