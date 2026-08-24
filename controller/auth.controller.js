@@ -50,7 +50,7 @@ class AuthController {
             token: req.body.invitationToken,
             iamUserId: user.id
           }
-        );
+        ).catch(() => { /* ignore if token isn't a program manager token */ });
 
         console.log("✅ Invitation accepted.");
 
@@ -338,7 +338,7 @@ static async verifyOTP(req, res) {
           token: invitationToken,
           iamUserId
         }
-      );
+      ).catch(() => { /* ignore if token isn't a program manager token */ });
 
       console.log("✅ Invitation accepted.");
 
