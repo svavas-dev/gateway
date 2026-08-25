@@ -34,6 +34,7 @@ const allowedOrigins = [
    "http://localhost:5175",
   "http://localhost:5173",
   "https://sthitih.com",
+   "https://svavas-super-admin-frontend.pages.dev",
 ];
 
 app.use(
