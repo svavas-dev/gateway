@@ -152,13 +152,43 @@ app.use(
   createProxyMiddleware({
     target: `${process.env.EVENT_MANAGER_BASE_URL}/api`,
     changeOrigin: true,
+
     pathRewrite: {
       "^/events-api": "",
     },
+
     on: {
-      proxyReq: fixRequestBody,
+      proxyReq: (proxyReq, req) => {
+        console.log("================================");
+        console.log("➡️ EVENTS PROXY REQUEST");
+        console.log("Method:", req.method);
+        console.log("Original URL:", req.originalUrl);
+        console.log("Target:", process.env.EVENT_MANAGER_BASE_URL);
+        console.log("Proxy Path:", proxyReq.path);
+        console.log("================================");
+
+        fixRequestBody(proxyReq, req);
+      },
+
+      proxyRes: (proxyRes, req) => {
+        console.log("================================");
+        console.log("⬅️ EVENTS PROXY RESPONSE");
+        console.log("Status:", proxyRes.statusCode);
+        console.log("URL:", req.originalUrl);
+        console.log("================================");
+      },
+
+      error: (err, req) => {
+        console.error("================================");
+        console.error("❌ EVENTS PROXY ERROR");
+        console.error("URL:", req.originalUrl);
+        console.error("Method:", req.method);
+        console.error("Target:", process.env.EVENT_MANAGER_BASE_URL);
+        console.error("Error:", err);
+        console.error("================================");
+      },
     },
-  }),
+  })
 );
 
 /* ===========================================================
