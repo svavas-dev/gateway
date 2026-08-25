@@ -9,7 +9,6 @@ const {
 
 const AuthController = require("./controller/auth.controller");
 
-
 const app = express();
 
 /* ===========================================================
@@ -31,10 +30,11 @@ app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 const allowedOrigins = [
   "http://localhost:5174",
-   "http://localhost:5175",
+  "http://localhost:5175",
   "http://localhost:5173",
   "https://sthitih.com",
-   "https://svavas-super-admin-frontend.pages.dev",
+  "https://events.sthitih.com",
+  "https://svavas-super-admin-frontend.pages.dev",
 ];
 
 app.use(
@@ -49,27 +49,21 @@ app.use(
       callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
-  })
+  }),
 );
 
 /* ===========================================================
    AUTH ORCHESTRATION
 =========================================================== */
 
-app.post(
-  "/auth/signup",
-  AuthController.signup
-);
+app.post("/auth/signup", AuthController.signup);
 
-app.post(
-  "/auth/verify-otp",
-  AuthController.verifyOTP
-);
+app.post("/auth/verify-otp", AuthController.verifyOTP);
 
 app.post(
   "/auth/accept-invite",
 
-  AuthController.acceptInvite
+  AuthController.acceptInvite,
 );
 
 /* ===========================================================
@@ -95,18 +89,14 @@ app.use(
           req.method,
           req.originalUrl,
           "=>",
-          proxyReq.path
+          proxyReq.path,
         );
 
         fixRequestBody(proxyReq, req);
       },
 
       proxyRes: (proxyRes, req) => {
-        console.log(
-          "⬅️ AUTH RESPONSE:",
-          proxyRes.statusCode,
-          req.originalUrl
-        );
+        console.log("⬅️ AUTH RESPONSE:", proxyRes.statusCode, req.originalUrl);
       },
 
       error: (err) => {
@@ -114,7 +104,7 @@ app.use(
         console.error(err);
       },
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -132,7 +122,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -150,7 +140,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -168,7 +158,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -177,10 +167,7 @@ app.use(
 
 console.log("================================");
 console.log("BILLING_BASE_URL:", process.env.BILLING_BASE_URL);
-console.log(
-  "Billing Target:",
-  `${process.env.BILLING_BASE_URL}/api`
-);
+console.log("Billing Target:", `${process.env.BILLING_BASE_URL}/api`);
 console.log("================================");
 
 app.use(
@@ -194,7 +181,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -212,7 +199,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -230,7 +217,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -248,7 +235,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -266,7 +253,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
@@ -276,7 +263,7 @@ app.use(
 app.use(
   "/chat",
   createProxyMiddleware({
-    target: `${process.env.CHATROOM_BASE_URL || 'http://localhost:5001'}/api`,
+    target: `${process.env.CHATROOM_BASE_URL || "http://localhost:5001"}/api`,
     changeOrigin: true,
     pathRewrite: {
       "^/chat": "",
@@ -284,7 +271,7 @@ app.use(
     on: {
       proxyReq: fixRequestBody,
     },
-  })
+  }),
 );
 
 /* ===========================================================
