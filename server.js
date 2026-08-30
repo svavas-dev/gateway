@@ -159,30 +159,10 @@ app.use(
 
     on: {
       proxyReq: (proxyReq, req) => {
-        console.log("================================");
-        console.log("➡️ EVENTS PROXY REQUEST");
-        console.log("Method:", req.method);
-        console.log("Original URL:", req.originalUrl);
-        console.log("Target:", process.env.EVENT_MANAGER_BASE_URL);
-        console.log("Proxy Path:", proxyReq.path);
-        console.log("================================");
-
         fixRequestBody(proxyReq, req);
       },
 
-      proxyRes: (proxyRes, req) => {
-        console.log("================================");
-        console.log("⬅️ EVENTS PROXY RESPONSE");
-        console.log("Status:", proxyRes.statusCode);
-        console.log("URL:", req.originalUrl);
-        console.log("================================");
-      },
-
       error: (err, req) => {
-        console.error("================================");
-        console.error("❌ EVENTS PROXY ERROR");
-        console.error("URL:", req.originalUrl);
-        console.error("Method:", req.method);
         console.error("Target:", process.env.EVENT_MANAGER_BASE_URL);
         console.error("Error:", err);
         console.error("================================");
@@ -194,11 +174,6 @@ app.use(
 /* ===========================================================
    BILLING
 =========================================================== */
-
-console.log("================================");
-console.log("BILLING_BASE_URL:", process.env.BILLING_BASE_URL);
-console.log("Billing Target:", `${process.env.BILLING_BASE_URL}/api`);
-console.log("================================");
 
 app.use(
   "/billing",
