@@ -16,8 +16,10 @@ class AuthController {
 
       console.log("\n========== GATEWAY SIGNUP ==========");
 
-      console.log("Incoming Body:");
-      console.log(req.body);
+      const sanitizedSignup = { ...req.body };
+      if (sanitizedSignup.password) sanitizedSignup.password = "[REDACTED]";
+      if (sanitizedSignup.confirmPassword) sanitizedSignup.confirmPassword = "[REDACTED]";
+      console.log("Incoming Signup Request:", sanitizedSignup);
 
       /* =====================================================
          STEP 1 : CREATE USER IN IAM
@@ -143,7 +145,9 @@ static async verifyOTP(req, res) {
     console.log("VERIFY OTP START");
     console.log("========================================");
 
-    console.log(req.body);
+    const sanitizedOtp = { ...req.body };
+    if (sanitizedOtp.otp) sanitizedOtp.otp = "[REDACTED]";
+    console.log("Verify OTP Request for:", sanitizedOtp.loginId || sanitizedOtp.email || "[Unknown ID]");
 
     /* =====================================================
        STEP 1 : VERIFY OTP WITH IAM

@@ -7,6 +7,7 @@ const {
   fixRequestBody,
 } = require("http-proxy-middleware");
 
+const rateLimit = require("express-rate-limit");
 const AuthController = require("./controller/auth.controller");
 
 const app = express();
@@ -46,6 +47,18 @@ app.use(
         return callback(null, true);
       }
 
+      try {
+        const url = new URL(origin);
+        if (
+          url.hostname.endsWith(".sthitih.com") ||
+          url.hostname.endsWith(".pages.dev")
+        ) {
+          return callback(null, true);
+        }
+      } catch (e) {
+        // Invalid URL format
+      }
+
       callback(new Error("Not allowed by CORS"));
     },
     credentials: true,
@@ -53,12 +66,40 @@ app.use(
 );
 
 /* ===========================================================
+   RATE LIMITERS (DDoS & Brute Force Protection)
+=========================================================== */
+
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 30, // 30 attempts per 15 min per account
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => {
+    const account = (
+      req.body?.loginId ||
+      req.body?.email ||
+      req.body?.identifier ||
+      ""
+    )
+      .toLowerCase()
+      .trim();
+    if (account) return `auth_account:${account}`;
+    const cfIp = req.headers["cf-connecting-ip"];
+    return (Array.isArray(cfIp) ? cfIp[0] : cfIp) || req.ip || "unknown_ip";
+  },
+  message: {
+    success: false,
+    message: "Too many authentication attempts on this account, please try again after 15 minutes.",
+  },
+});
+
+/* ===========================================================
    AUTH ORCHESTRATION
 =========================================================== */
 
-app.post("/auth/signup", AuthController.signup);
+app.post("/auth/signup", authLimiter, AuthController.signup);
 
-app.post("/auth/verify-otp", AuthController.verifyOTP);
+app.post("/auth/verify-otp", authLimiter, AuthController.verifyOTP);
 
 app.post(
   "/auth/accept-invite",
