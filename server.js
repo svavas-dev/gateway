@@ -99,6 +99,8 @@ const authLimiter = rateLimit({
 
 app.post("/auth/signup", authLimiter, AuthController.signup);
 
+app.post("/auth/login", authLimiter, AuthController.login);
+
 app.post("/auth/verify-otp", authLimiter, AuthController.verifyOTP);
 
 app.post(
